@@ -10,7 +10,4 @@ import okio.Path
  * auto-discovery by walking up from the output directory.
  * @property noDiscovery if `true`, disables auto-discovery of template files.
  */
-data class TemplateConfig(
-    val configPath: Path? = null,
-    val noDiscovery: Boolean = false,
-)
+data class TemplateConfig(val configPath: Path? = null, val noDiscovery: Boolean = false)

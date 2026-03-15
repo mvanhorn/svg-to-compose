@@ -38,10 +38,9 @@ internal class ImageVectorNodeEmitter(
      * @param path The path node whose commands to emit.
      * @return The emitted path command strings, one per line.
      */
-    fun emitPathCommands(path: ImageVectorNode.Path): String =
-        path.wrapper.nodes.joinToString("\n") {
-            pathNodeEmitter.emit(it).trimEnd()
-        }
+    fun emitPathCommands(path: ImageVectorNode.Path): String = path.wrapper.nodes.joinToString("\n") {
+        pathNodeEmitter.emit(it).trimEnd()
+    }
 
     /**
      * Emits a chunk function definition (the private extension function body).

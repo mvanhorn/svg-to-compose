@@ -46,19 +46,18 @@ class TemplateContext(
         /**
          * Builds a [TemplateContext] for icon-level template resolution.
          */
-        fun forIcon(
-            contents: IconFileContents,
-            config: TemplateEmitterConfig,
-            iconBody: String,
-        ): TemplateContext {
+        fun forIcon(contents: IconFileContents, config: TemplateEmitterConfig, iconBody: String): TemplateContext {
             val receiverName = config.definitions.receiver?.name
             val iconPropertyName = when {
                 contents.receiverType?.isNotEmpty() == true -> {
                     val receiverType = contents.receiverType.removeSuffix(".")
                     "$receiverType.${contents.iconName.pascalCase()}"
                 }
+
                 receiverName != null -> "$receiverName.${contents.iconName.pascalCase()}"
+
                 contents.addToMaterial -> "Icons.Filled.${contents.iconName.pascalCase()}"
+
                 else -> contents.iconName.pascalCase()
             }
 

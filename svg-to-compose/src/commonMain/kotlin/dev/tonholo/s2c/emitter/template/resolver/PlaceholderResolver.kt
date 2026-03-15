@@ -59,8 +59,13 @@ object PlaceholderResolver {
     ): List<ResolvedToken> = tokens.map { token ->
         when (token) {
             is TemplateToken.Literal -> ResolvedToken.Text(token.text)
+
             is TemplateToken.Placeholder -> resolveToken(
-                token, context, nodeVariables, nodeNamespace, depth,
+                token,
+                context,
+                nodeVariables,
+                nodeNamespace,
+                depth,
             )
         }
     }
@@ -73,6 +78,7 @@ object PlaceholderResolver {
         depth: Int,
     ): ResolvedToken = when (token.namespace) {
         Namespace.ICON -> valueOrNull(context.iconVariables[token.key])
+
         Namespace.PATH, Namespace.GROUP -> {
             if (token.namespace == nodeNamespace && nodeVariables != null) {
                 valueOrNull(nodeVariables[token.key])

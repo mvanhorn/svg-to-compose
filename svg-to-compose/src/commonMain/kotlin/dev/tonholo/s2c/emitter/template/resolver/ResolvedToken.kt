@@ -29,13 +29,16 @@ internal fun indentMultiLineValues(tokens: List<ResolvedToken>): List<ResolvedTo
     for (token in tokens) {
         when (token) {
             is ResolvedToken.Null -> result.add(token)
+
             is ResolvedToken.Text if token.fromPlaceholder && '\n' in token.value -> {
                 val indent = " ".repeat(column)
                 val lines = token.value.split('\n')
                 val indented = lines.mapIndexed { idx, line ->
-                    if (idx == 0) line
-                    else if (line.isEmpty()) line
-                    else indent + line
+                    when {
+                        idx == 0 -> line
+                        line.isEmpty() -> line
+                        else -> indent + line
+                    }
                 }.joinToString("\n")
                 result.add(ResolvedToken.Text(indented, fromPlaceholder = true))
                 column = indented.substringAfterLast('\n').length

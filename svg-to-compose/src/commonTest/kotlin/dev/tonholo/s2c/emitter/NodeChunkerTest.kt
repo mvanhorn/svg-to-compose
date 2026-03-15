@@ -163,10 +163,7 @@ class NodeChunkerTest {
         )
     }
 
-    private fun createIcon(
-        nodeCount: Int,
-        pathCommandCount: Int = 2,
-    ): IconFileContents {
+    private fun createIcon(nodeCount: Int, pathCommandCount: Int = 2): IconFileContents {
         val nodes = List(nodeCount) {
             if (pathCommandCount <= 2) {
                 createSimplePath()

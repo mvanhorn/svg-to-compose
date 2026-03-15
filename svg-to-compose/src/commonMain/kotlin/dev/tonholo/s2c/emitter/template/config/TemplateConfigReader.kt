@@ -16,9 +16,7 @@ private const val TEMPLATE_FILENAME = "s2c.template.toml"
  * @property fileManager The file manager for checking file existence and reading content.
  */
 @Inject
-class TemplateConfigReader(
-    private val fileManager: FileManager,
-) {
+class TemplateConfigReader(private val fileManager: FileManager) {
     /**
      * Reads and parses a template config from an explicit path.
      *

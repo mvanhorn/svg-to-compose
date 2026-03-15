@@ -45,10 +45,7 @@ data class TemplateDefinitions(
  * @property packageName The package to auto-import (e.g., `com.example.icons`).
  */
 @Serializable
-data class ReceiverDefinition(
-    val name: String,
-    @SerialName("package") val packageName: String,
-)
+data class ReceiverDefinition(val name: String, @SerialName("package") val packageName: String)
 
 /**
  * Templates section of the configuration.
@@ -74,9 +71,7 @@ data class TemplateSection(
  *   preview generation is suppressed.
  */
 @Serializable
-data class PreviewConfig(
-    val template: String? = null,
-)
+data class PreviewConfig(val template: String? = null)
 
 /**
  * Defines a color mapping that replaces generated `Color(...)` expressions
@@ -88,8 +83,4 @@ data class PreviewConfig(
  * @property value The hex color value to match (e.g., `0xFF121212`).
  */
 @Serializable
-data class ColorMappingDefinition(
-    val name: String,
-    @SerialName("import") val importPackage: String,
-    val value: String,
-)
+data class ColorMappingDefinition(val name: String, @SerialName("import") val importPackage: String, val value: String)
