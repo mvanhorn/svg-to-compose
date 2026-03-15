@@ -33,7 +33,7 @@ class TemplateEmitter(
     private val templateEmitterConfig: TemplateEmitterConfig,
     private val fallbackEmitter: ImageVectorEmitter,
 ) : CodeEmitter {
-    private val nodeEmitter = ImageVectorNodeEmitter(logger, formatConfig)
+    private val nodeEmitter = ImageVectorNodeEmitter(formatConfig)
     private val templateNodeEmitter = TemplateNodeEmitter(formatConfig, nodeEmitter)
     private val chunker = NodeChunker(logger)
 
@@ -99,10 +99,7 @@ class TemplateEmitter(
         )
     }
 
-    private fun buildPreview(
-        contents: IconFileContents,
-        context: TemplateContext,
-    ): String {
+    private fun buildPreview(contents: IconFileContents, context: TemplateContext): String {
         val previewConfig = templateEmitterConfig.templates.preview
         if (previewConfig != null) {
             val previewTemplate = previewConfig.template ?: return ""
@@ -141,9 +138,7 @@ class TemplateEmitter(
         )
     }
 
-    private fun buildChunkFunctionsContent(
-        chunkFunctions: List<ImageVectorNode.ChunkFunction>?,
-    ): String {
+    private fun buildChunkFunctionsContent(chunkFunctions: List<ImageVectorNode.ChunkFunction>?): String {
         if (chunkFunctions.isNullOrEmpty()) return ""
 
         val defFragment = templateEmitterConfig.fragments[Fragment.CHUNK_FUNCTION_DEFINITION]
