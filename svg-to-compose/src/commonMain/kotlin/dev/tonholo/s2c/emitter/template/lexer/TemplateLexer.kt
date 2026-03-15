@@ -65,16 +65,12 @@ internal object TemplateLexer {
      */
     private fun tryParsePlaceholder(input: String, start: Int): ParseResult? {
         val colonIndex = input.indexOf(':', start)
-        if (colonIndex < 0) return null
-
-        val closeBrace = input.indexOf('}', colonIndex + 1)
-        if (closeBrace < 0) return null
+        val closeBrace = if (colonIndex >= 0) input.indexOf('}', colonIndex + 1) else -1
+        if (colonIndex < 0 || closeBrace < 0) return null
 
         val namespace = input.substring(start, colonIndex)
-        if (namespace !in VALID_NAMESPACES) return null
-
         val key = input.substring(colonIndex + 1, closeBrace)
-        if (!isValidKey(key)) return null
+        if (namespace !in VALID_NAMESPACES || !isValidKey(key)) return null
 
         return ParseResult(
             token = TemplateToken.Placeholder(namespace, key),

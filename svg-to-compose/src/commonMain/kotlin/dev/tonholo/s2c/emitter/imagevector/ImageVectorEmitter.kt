@@ -34,8 +34,8 @@ class ImageVectorEmitter(private val logger: Logger, private val formatConfig: F
         logParameters(contents)
 
         val iconPropertyName = buildIconPropertyName(contents)
-        val (nodes, chunkFunctions) = chunker.chunkIfNeeded(contents) { contents, index ->
-            "${contents.iconName.camelCase()}Chunk$index"
+        val (nodes, chunkFunctions) = chunker.chunkIfNeeded(contents) { iconContents, index ->
+            "${iconContents.iconName.camelCase()}Chunk$index"
         }
         val chunkFunctionsContent = buildChunkFunctionsContent(chunkFunctions)
 
@@ -173,5 +173,4 @@ class ImageVectorEmitter(private val logger: Logger, private val formatConfig: F
             appendLine(preview.trimMargin())
         }
     }
-
 }

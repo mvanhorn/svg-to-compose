@@ -27,23 +27,19 @@ internal object NullParamTrimmer {
  * breaking on newlines within [ResolvedToken.Text] values.
  */
 private fun splitIntoLines(tokens: List<ResolvedToken>): List<List<ResolvedToken>> {
-    val lines = mutableListOf<MutableList<ResolvedToken>>()
-    var currentLine = mutableListOf<ResolvedToken>()
-    lines.add(currentLine)
+    val lines = mutableListOf(mutableListOf<ResolvedToken>())
 
     for (token in tokens) {
         when (token) {
             is ResolvedToken.Text -> {
                 val parts = token.value.split('\n')
-                currentLine.add(ResolvedToken.Text(parts[0]))
+                lines.last().add(ResolvedToken.Text(parts[0]))
                 for (i in 1 until parts.size) {
-                    currentLine = mutableListOf()
-                    lines.add(currentLine)
-                    currentLine.add(ResolvedToken.Text(parts[i]))
+                    lines.add(mutableListOf(ResolvedToken.Text(parts[i])))
                 }
             }
 
-            is ResolvedToken.Null -> currentLine.add(token)
+            is ResolvedToken.Null -> lines.last().add(token)
         }
     }
 
