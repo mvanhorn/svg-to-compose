@@ -64,9 +64,12 @@ internal object TemplateLexer {
      * @return A [ParseResult] if a valid placeholder was found, null otherwise.
      */
     private fun tryParsePlaceholder(input: String, start: Int): ParseResult? {
+        // Find closing brace first, then look for colon within that range.
+        // This avoids matching colons far away from the placeholder opener.
+        val closeBrace = input.indexOf('}', start)
+        if (closeBrace < 0) return null
         val colonIndex = input.indexOf(':', start)
-        val closeBrace = if (colonIndex >= 0) input.indexOf('}', colonIndex + 1) else -1
-        if (colonIndex < 0 || closeBrace < 0) return null
+        if (colonIndex !in 0..<closeBrace) return null
 
         val namespace = input.substring(start, colonIndex)
         val key = input.substring(colonIndex + 1, closeBrace)
