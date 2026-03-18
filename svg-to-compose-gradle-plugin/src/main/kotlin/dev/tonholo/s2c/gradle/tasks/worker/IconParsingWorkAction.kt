@@ -81,6 +81,7 @@ internal abstract class IconParsingWorkAction : WorkAction<IconParsingParameters
         keepTempFolder = true,
         template = TemplateConfig(
             configPath = templateFilePath.orNull?.toPath(),
+            noDiscovery = templateFilePath.orNull == null,
         ),
     )
 }
