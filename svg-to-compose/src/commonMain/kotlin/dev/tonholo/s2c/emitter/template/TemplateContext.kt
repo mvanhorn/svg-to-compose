@@ -12,6 +12,10 @@ import dev.tonholo.s2c.extensions.pascalCase
 /**
  * Holds variable maps and accumulated state during template resolution.
  *
+ * **Thread-safety:** This class is **not** thread-safe. The [collectedImports]
+ * set is mutated during placeholder resolution and color mapping. Each
+ * [TemplateContext] instance must be confined to a single thread.
+ *
  * @property iconVariables Variables in the `icon` namespace.
  * @property definitions Import definitions from the template config, keyed by import key.
  * @property fragments Template fragments from the config, keyed by fragment name.

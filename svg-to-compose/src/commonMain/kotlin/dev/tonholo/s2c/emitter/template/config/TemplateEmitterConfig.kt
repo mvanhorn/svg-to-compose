@@ -78,8 +78,9 @@ data class PreviewConfig(val template: String? = null)
  * with a named constant and registers the corresponding import.
  *
  * @property name The constant name to use in generated code (e.g., `BLACK`).
- * @property importPackage The package containing the constant (e.g., `com.example.colors`).
- *   The full import will be `importPackage.name`.
+ * @property importPackage The package prefix for the import (e.g., `com.example.colors`).
+ *   The full import path is constructed as `"$importPackage.$name"`
+ *   (e.g., `com.example.colors.BLACK`).
  * @property value The hex color value to match (e.g., `0xFF121212`).
  */
 @Serializable

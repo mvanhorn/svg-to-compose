@@ -125,6 +125,8 @@ class TemplateEmitter(
     }
 
     private companion object {
+        // These mirror the imports that ImageVectorEmitter adds for its preview
+        // snippet. If the default preview format changes, this set must be updated.
         val PREVIEW_IMPORTS = setOf(
             "androidx.compose.foundation.Image",
             "androidx.compose.foundation.layout.Arrangement",
