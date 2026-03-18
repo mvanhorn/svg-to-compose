@@ -52,7 +52,6 @@ object TemplateConstants {
         const val STROKE_LINE_JOIN = "stroke_line_join"
         const val STROKE_MITER_LIMIT = "stroke_miter_limit"
         const val STROKE_LINE_WIDTH = "stroke_line_width"
-        const val COMMANDS = "commands"
     }
 
     /** Variable keys in the `${group:*}` namespace. */
@@ -64,7 +63,6 @@ object TemplateConstants {
         const val SCALE_Y = "scale_y"
         const val TRANSLATION_X = "translation_x"
         const val TRANSLATION_Y = "translation_y"
-        const val BODY = "body"
     }
 
     /** Variable keys used in chunk function template contexts. */

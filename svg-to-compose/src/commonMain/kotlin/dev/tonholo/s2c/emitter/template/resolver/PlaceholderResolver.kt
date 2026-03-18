@@ -46,7 +46,11 @@ object PlaceholderResolver {
 
         val tokens = TemplateLexer.tokenize(template)
         val resolved = resolveTokens(tokens, context, nodeVariables, nodeNamespace, depth)
-        val indented = indentMultiLineValues(resolved)
+        // Only apply column-aware indentation at the top level (depth == 0).
+        // Nested fragment resolutions produce values with correct relative
+        // indentation already; re-indenting at every depth would compound
+        // the indent (e.g. gradient arguments from ComposeBrush).
+        val indented = if (depth == 0) indentMultiLineValues(resolved) else resolved
         return NullParamTrimmer.assemble(indented)
     }
 

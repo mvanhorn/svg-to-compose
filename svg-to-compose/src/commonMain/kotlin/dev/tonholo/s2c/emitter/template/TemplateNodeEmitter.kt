@@ -4,10 +4,10 @@ import dev.tonholo.s2c.domain.ImageVectorNode
 import dev.tonholo.s2c.emitter.FormatConfig
 import dev.tonholo.s2c.emitter.imagevector.ImageVectorNodeEmitter
 import dev.tonholo.s2c.emitter.template.TemplateConstants.Fragment
-import dev.tonholo.s2c.emitter.template.TemplateConstants.GroupVar
 import dev.tonholo.s2c.emitter.template.TemplateConstants.Namespace
-import dev.tonholo.s2c.emitter.template.TemplateConstants.PathVar
 import dev.tonholo.s2c.emitter.template.resolver.PlaceholderResolver
+
+private const val FRAGMENT_LEVEL_RESOLUTION_DEPTH = 1
 
 /**
  * Per-node template fragment resolution.
@@ -40,18 +40,22 @@ internal class TemplateNodeEmitter(
 
         val pathVars = TemplateContext.pathVariables(path.params)
             .mapValues { (_, v) -> context.applyColorMappings(v) }
-            .toMutableMap()
         val pathCommands = fallbackEmitter.emitPathCommands(path)
-        pathVars[PathVar.COMMANDS] = pathCommands
 
+        // depth=1: fragment-level resolution skips column-aware indentation
+        // so that multi-line values (e.g. gradients) keep only their own
+        // relative indent. The parent icon_template resolve at depth=0
+        // applies the final column-based shift uniformly.
         val resolved = PlaceholderResolver.resolve(
             template = fragment.trim(),
             context = context,
             nodeVariables = pathVars,
             nodeNamespace = Namespace.PATH,
+            depth = FRAGMENT_LEVEL_RESOLUTION_DEPTH,
         )
 
-        return "$resolved {\n${pathCommands.prependIndent(formatConfig.indentUnit)}\n}"
+        val formatted = wrapMultiLineCall(resolved)
+        return "$formatted {\n${pathCommands.prependIndent(formatConfig.indentUnit)}\n}"
     }
 
     private fun emitGroup(group: ImageVectorNode.Group, context: TemplateContext): String {
@@ -59,17 +63,16 @@ internal class TemplateNodeEmitter(
 
         val groupVars = TemplateContext.groupVariables(group.params)
             .mapValues { (_, v) -> context.applyColorMappings(v) }
-            .toMutableMap()
 
         // Recursively emit child nodes
         val childBody = group.commands.joinToString("\n") { emit(it, context) }
-        groupVars[GroupVar.BODY] = childBody
 
         val resolved = PlaceholderResolver.resolve(
             template = fragment.trim(),
             context = context,
             nodeVariables = groupVars,
             nodeNamespace = Namespace.GROUP,
+            depth = FRAGMENT_LEVEL_RESOLUTION_DEPTH,
         )
 
         return "$resolved {\n${childBody.prependIndent(formatConfig.indentUnit)}\n}"
@@ -79,4 +82,74 @@ internal class TemplateNodeEmitter(
         // Chunk functions are always emitted by the fallback emitter
         return fallbackEmitter.emit(chunk)
     }
+
+    /**
+     * When a resolved call like `iconPath(fill = Brush.linearGradient(...), ...)` contains
+     * multi-line parameter values, reformats it so each parameter is on its own indented line:
+     * ```
+     * iconPath(
+     *     fill = Brush.linearGradient(
+     *         ...
+     *     ),
+     *     fillAlpha = 0.4f,
+     * )
+     * ```
+     * Single-line calls are returned unchanged.
+     */
+    private fun wrapMultiLineCall(resolved: String): String {
+        if ('\n' !in resolved) return resolved
+
+        val indent = formatConfig.indentUnit
+
+        val openParen = resolved.indexOf('(')
+        if (openParen < 0) return resolved
+        val funcName = resolved.substring(0, openParen)
+        val innerContent = resolved.substring(openParen + 1, resolved.lastIndexOf(')'))
+        val params = splitTopLevelParams(innerContent)
+        if (params.isEmpty()) return resolved
+
+        return buildString {
+            append(funcName)
+            appendLine("(")
+            for (param in params) {
+                val trimmed = param.trim()
+                if (trimmed.isEmpty()) continue
+                val trailing = if (!trimmed.endsWith(",")) "," else ""
+                appendLine("$trimmed$trailing".prependIndent(indent))
+            }
+            append(")")
+        }
+    }
+}
+
+/**
+ * Splits a parameter string at top-level commas, respecting nested
+ * parentheses so that `Brush.linearGradient(0.05f to Color(...), ...)` is
+ * kept as a single parameter.
+ */
+private fun splitTopLevelParams(content: String): List<String> {
+    val params = mutableListOf<String>()
+    var depth = 0
+    var start = 0
+
+    for (i in content.indices) {
+        when (content[i]) {
+            '(' -> depth++
+
+            ')' -> depth--
+
+            ',' -> if (depth == 0) {
+                params.add(content.substring(start, i))
+                start = i + 1
+            }
+        }
+    }
+
+    // Add the last parameter
+    val last = content.substring(start)
+    if (last.isNotBlank()) {
+        params.add(last)
+    }
+
+    return params
 }
