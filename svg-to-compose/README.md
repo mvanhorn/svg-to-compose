@@ -163,6 +163,9 @@ Options:
   --no-editorconfig            Disable .editorconfig resolution. Uses default
                                formatting unless --indent-size or
                                --indent-style are specified.
+
+  --template=<text>                                      Path to a template TOML file for output customization. The file can have any name; when omitted, auto-discovers a file named s2c.template.toml by walking up from the output directory.
+  --no-template                                           Disable auto-discovery of s2c.template.toml files.
   --map-icon-name-from-to, --from-to, --rename=<text>...
                                Replace the icon's name first value of this
                                parameter with the second. This is useful when
