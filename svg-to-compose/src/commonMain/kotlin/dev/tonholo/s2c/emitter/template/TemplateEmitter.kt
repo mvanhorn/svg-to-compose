@@ -27,7 +27,7 @@ import dev.tonholo.s2c.logger.Logger
  * @property templateEmitterConfig The parsed template configuration.
  * @property fallbackEmitter The default emitter used as fallback.
  */
-class TemplateEmitter(
+internal class TemplateEmitter(
     private val logger: Logger,
     private val formatConfig: FormatConfig,
     private val templateEmitterConfig: TemplateEmitterConfig,
@@ -53,7 +53,7 @@ class TemplateEmitter(
             }
 
             val context = TemplateContext.forIcon(contents, templateEmitterConfig, iconBody)
-            context.collectedImports.addAll(nodeContext.collectedImports)
+            context.addImports(nodeContext.collectedImports)
             val resolvedTemplate = PlaceholderResolver.resolve(iconTemplate.trim(), context).trimStart()
             val preview = buildPreview(contents, context)
             val chunkContent = buildChunkFunctionsContent(chunkFunctions)
@@ -94,7 +94,7 @@ class TemplateEmitter(
             iconVariables = emptyMap(),
             definitions = defs,
             fragments = frags,
-            collectedImports = contents.imports.toMutableSet(),
+            initialImports = contents.imports.toSet(),
             colorMappings = templateEmitterConfig.definitions.colorMapping,
         )
     }
@@ -114,7 +114,7 @@ class TemplateEmitter(
         val preview = fallbackEmitter.buildPreviewSnippet(contents)
         if (preview.isEmpty()) return ""
         // Register preview-related imports that the fallback emitter would have added
-        context.collectedImports.addAll(PREVIEW_IMPORTS)
+        context.addImports(PREVIEW_IMPORTS)
         return preview
     }
 
@@ -154,7 +154,8 @@ class TemplateEmitter(
             }.prependIndent(formatConfig.indentUnit)
 
             val context = TemplateContext(
-                iconVariables = mapOf(
+                iconVariables = emptyMap(),
+                chunkVariables = mapOf(
                     ChunkVar.NAME to chunk.functionName,
                     ChunkVar.BODY to body,
                 ),
@@ -172,6 +173,8 @@ class TemplateEmitter(
         val context = TemplateContext(
             iconVariables = mapOf(
                 IconVar.NAME to contents.iconName.camelCase(),
+            ),
+            chunkVariables = mapOf(
                 ChunkVar.INDEX to index.toString(),
             ),
             definitions = templateEmitterConfig.definitions.imports,

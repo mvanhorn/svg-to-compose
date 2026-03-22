@@ -8,7 +8,7 @@ import kotlinx.serialization.serializer
 /**
  * Parses and validates `s2c.template.toml` content into a [TemplateEmitterConfig].
  */
-object TemplateConfigParser {
+internal object TemplateConfigParser {
     private val toml = Toml(
         inputConfig = TomlInputConfig(
             ignoreUnknownNames = true,

@@ -8,7 +8,7 @@ package dev.tonholo.s2c.emitter.template
  *
  * Usage: `TemplateConstants.Namespace.ICON`, `TemplateConstants.Fragment.PATH_BUILDER`, etc.
  */
-object TemplateConstants {
+internal object TemplateConstants {
     /** Placeholder namespace identifiers used in `${namespace:key}` syntax. */
     object Namespace {
         const val ICON = "icon"
@@ -16,6 +16,7 @@ object TemplateConstants {
         const val GROUP = "group"
         const val TEMPLATE = "template"
         const val DEFINITIONS = "def"
+        const val CHUNK = "chunk"
     }
 
     /** Well-known fragment names referenced in template configs. */
@@ -65,10 +66,10 @@ object TemplateConstants {
         const val TRANSLATION_Y = "translation_y"
     }
 
-    /** Variable keys used in chunk function template contexts. */
+    /** Variable keys used in the `${chunk:*}` namespace. */
     object ChunkVar {
-        const val NAME = "chunk_name"
-        const val BODY = "chunk_body"
-        const val INDEX = "chunk_index"
+        const val NAME = "name"
+        const val BODY = "body"
+        const val INDEX = "index"
     }
 }

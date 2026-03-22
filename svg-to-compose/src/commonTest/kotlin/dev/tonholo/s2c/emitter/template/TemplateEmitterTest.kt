@@ -273,13 +273,15 @@ class TemplateEmitterTest {
         // with the same context TemplateEmitter would create for chunk naming
         val config = TemplateEmitterConfig(
             fragments = mapOf(
-                "chunk_function_name" to $$"${icon:name}Part${icon:chunk_index}",
+                "chunk_function_name" to $$"${icon:name}Part${chunk:index}",
             ),
         )
         val context = TemplateContext(
             iconVariables = mapOf(
                 "name" to "testIcon",
-                "chunk_index" to "3",
+            ),
+            chunkVariables = mapOf(
+                "index" to "3",
             ),
             definitions = config.definitions.imports,
             fragments = config.fragments,

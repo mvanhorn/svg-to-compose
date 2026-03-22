@@ -6,7 +6,7 @@ import dev.tonholo.s2c.emitter.template.TemplateConstants.Namespace
  * Scans a template string into a sequence of [TemplateToken]s.
  *
  * Recognises `${namespace:key}` where namespace is one of
- * `icon`, `path`, `group`, `template`, `def` and key matches
+ * `icon`, `path`, `group`, `template`, `def`, `chunk` and key matches
  * `[a-z][a-z0-9_.]*`. Everything else is emitted as [TemplateToken.Literal].
  * Invalid or incomplete placeholders are treated as literal text.
  */
@@ -17,6 +17,7 @@ internal object TemplateLexer {
         Namespace.GROUP,
         Namespace.TEMPLATE,
         Namespace.DEFINITIONS,
+        Namespace.CHUNK,
     )
 
     /**

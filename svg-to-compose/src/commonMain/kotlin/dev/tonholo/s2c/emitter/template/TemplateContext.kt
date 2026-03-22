@@ -12,29 +12,45 @@ import dev.tonholo.s2c.extensions.pascalCase
 /**
  * Holds variable maps and accumulated state during template resolution.
  *
- * **Thread-safety:** This class is **not** thread-safe. The [collectedImports]
- * set is mutated during placeholder resolution and color mapping. Each
- * [TemplateContext] instance must be confined to a single thread.
+ * **Thread-safety:** This class is **not** thread-safe. Imports are accumulated
+ * during placeholder resolution and color mapping via [addImport]/[addImports].
+ * Each [TemplateContext] instance must be confined to a single thread.
  *
  * @property iconVariables Variables in the `icon` namespace.
+ * @property chunkVariables Variables in the `chunk` namespace (chunk function contexts only).
  * @property definitions Import definitions from the template config, keyed by import key.
  * @property fragments Template fragments from the config, keyed by fragment name.
- * @property collectedImports Mutable set of fully qualified imports accumulated during resolution.
  * @property colorMappings Color mappings from the template config definitions.
  */
-class TemplateContext(
+internal class TemplateContext(
     val iconVariables: Map<String, String?>,
+    val chunkVariables: Map<String, String?> = emptyMap(),
     val definitions: Map<String, String>,
     val fragments: Map<String, String>,
-    val collectedImports: MutableSet<String> = mutableSetOf(),
+    initialImports: Set<String> = emptySet(),
     val colorMappings: List<ColorMappingDefinition> = emptyList(),
 ) {
+    private val _collectedImports: MutableSet<String> = initialImports.toMutableSet()
+
+    /** Immutable snapshot of the accumulated imports. */
+    val collectedImports: Set<String> get() = _collectedImports
+
+    /** Registers a single import path. */
+    fun addImport(importPath: String) {
+        _collectedImports.add(importPath)
+    }
+
+    /** Registers multiple import paths. */
+    fun addImports(importPaths: Iterable<String>) {
+        _collectedImports.addAll(importPaths)
+    }
+
     /**
      * Applies color mappings to a resolved variable value.
      *
      * When a value contains `Color(<hex>)` matching a mapping's value,
      * it is replaced with the mapping's name and the corresponding
-     * import is registered in [collectedImports].
+     * import is registered via [addImports].
      *
      * @param value The resolved variable value (e.g., `"SolidColor(Color(0xFF121212))"`).
      * @return The value with color substitutions applied.
@@ -42,7 +58,7 @@ class TemplateContext(
     fun applyColorMappings(value: String?): String? {
         if (value == null || colorMappings.isEmpty()) return value
         val (result, imports) = resolveColorMappings(value, colorMappings)
-        collectedImports.addAll(imports)
+        addImports(imports)
         return result
     }
 
@@ -88,11 +104,11 @@ class TemplateContext(
                 iconVariables = iconVars,
                 definitions = defs,
                 fragments = frags,
-                collectedImports = contents.imports.toMutableSet(),
+                initialImports = contents.imports.toSet(),
                 colorMappings = config.definitions.colorMapping,
             ).also { ctx ->
                 config.definitions.receiver?.let { receiver ->
-                    ctx.collectedImports.add("${receiver.packageName}.${receiver.name}")
+                    ctx.addImport("${receiver.packageName}.${receiver.name}")
                 }
             }
         }

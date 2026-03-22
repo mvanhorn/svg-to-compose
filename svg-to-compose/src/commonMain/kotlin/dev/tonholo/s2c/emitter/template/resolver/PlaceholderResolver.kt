@@ -19,7 +19,7 @@ private const val MAX_RESOLUTION_DEPTH = 5
  * After resolution, delegates to [indentMultiLineValues] for column-aware
  * indentation and [NullParamTrimmer] for null parameter stripping.
  */
-object PlaceholderResolver {
+internal object PlaceholderResolver {
     /**
      * Resolves all placeholders in [template] using the provided context and
      * optional per-node variable maps.
@@ -83,6 +83,8 @@ object PlaceholderResolver {
     ): ResolvedToken = when (token.namespace) {
         Namespace.ICON -> valueOrNull(context.iconVariables[token.key])
 
+        Namespace.CHUNK -> valueOrNull(context.chunkVariables[token.key])
+
         Namespace.PATH, Namespace.GROUP -> {
             if (token.namespace == nodeNamespace && nodeVariables != null) {
                 valueOrNull(nodeVariables[token.key])
@@ -103,7 +105,7 @@ object PlaceholderResolver {
             val importPath = context.definitions[token.key]
                 ?: error($$"Unknown definition key: '${def:$${token.key}}'")
 
-            context.collectedImports.add(importPath)
+            context.addImport(importPath)
             ResolvedToken.Text(importPath.substringAfterLast('.'), fromPlaceholder = true)
         }
 

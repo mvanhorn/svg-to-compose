@@ -25,7 +25,7 @@ data class TemplateEmitterConfig(
  * @property receiver Optional receiver type definition for the icon property.
  * @property imports Keyed import definitions referenced via `${def:<key>}` in templates.
  *   Each key maps to a fully qualified import path. The simple name is derived
- *   from the last segment (e.g., `"com.example.icon"` → `icon`).
+ *   from the last segment (e.g., `"com.example.icon"` -> `icon`).
  * @property colorMapping Optional list of color mappings. When a generated color
  *   expression (e.g., `Color(0xFF121212)`) matches a mapping's [ColorMappingDefinition.value],
  *   it is replaced with the mapping's [ColorMappingDefinition.name] and the corresponding
@@ -78,9 +78,10 @@ data class PreviewConfig(val template: String? = null)
  * with a named constant and registers the corresponding import.
  *
  * @property name The constant name to use in generated code (e.g., `BLACK`).
- * @property importPackage The package prefix for the import (e.g., `com.example.colors`).
- *   The full import path is constructed as `"$importPackage.$name"`
- *   (e.g., `com.example.colors.BLACK`).
+ * @property importPackage The package or object that contains [name]. The full import
+ *   path is constructed as `"$importPackage.$name"`. This can be a package
+ *   (e.g., `com.example.colors` -> `import com.example.colors.BLACK`) or a class/object
+ *   (e.g., `com.example.Colors` -> `import com.example.Colors.BLACK`).
  * @property value The hex color value to match (e.g., `0xFF121212`).
  */
 @Serializable
