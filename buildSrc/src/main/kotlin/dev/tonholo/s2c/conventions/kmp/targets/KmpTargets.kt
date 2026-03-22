@@ -60,13 +60,30 @@ fun KotlinMultiplatformExtension.useJvm() {
 
 fun KotlinMultiplatformExtension.useJs() {
     js {
-        browser()
+        browser {
+            testTask {
+                enabled = false
+            }
+        }
+        nodejs()
     }
 }
 
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
 fun KotlinMultiplatformExtension.useWasmJs() {
     wasmJs {
-        browser()
+        browser {
+            testTask {
+                enabled = false
+            }
+        }
+        nodejs {
+            testTask {
+                // Disabled due to ktoml WASM CompileError.
+                // Re-enable once ktoml ships a wasm-compatible release.
+                enabled = false
+            }
+        }
     }
 }
+
