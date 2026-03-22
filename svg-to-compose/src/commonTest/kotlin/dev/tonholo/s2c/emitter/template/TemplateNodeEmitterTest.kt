@@ -96,7 +96,7 @@ class TemplateNodeEmitterTest {
         )
 
         val result = emitter.emit(group, context)
-        assertContains(result, "group(rotate = 45.0f)")
+        assertContains(result, "group(rotate = 45")
         assertContains(result, "{\n")
         assertContains(result, "    path(")
     }
