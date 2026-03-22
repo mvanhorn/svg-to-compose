@@ -79,8 +79,8 @@ fun KotlinMultiplatformExtension.useWasmJs() {
         }
         nodejs {
             testTask {
-                // Disabled due to ktoml WASM CompileError.
-                // Re-enable once ktoml ships a wasm-compatible release.
+                // TODO(#243): re-enable once ktoml ships a wasm-compatible release
+                //  (https://github.com/akuleshov7/ktoml — WASM CompileError).
                 enabled = false
             }
         }

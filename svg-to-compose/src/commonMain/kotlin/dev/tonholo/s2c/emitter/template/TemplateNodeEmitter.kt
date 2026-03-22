@@ -102,9 +102,10 @@ internal class TemplateNodeEmitter(
         val indent = formatConfig.indentUnit
 
         val openParen = resolved.indexOf('(')
-        if (openParen < 0) return resolved
+        val closeParen = if (openParen >= 0) findMatchingCloseParen(resolved, openParen) else -1
+        if (openParen < 0 || closeParen < 0) return resolved
         val funcName = resolved.substring(0, openParen)
-        val innerContent = resolved.substring(openParen + 1, resolved.lastIndexOf(')'))
+        val innerContent = resolved.substring(openParen + 1, closeParen)
         val params = splitTopLevelParams(innerContent)
         if (params.isEmpty()) return resolved
 
@@ -120,6 +121,27 @@ internal class TemplateNodeEmitter(
             append(")")
         }
     }
+}
+
+/**
+ * Finds the closing parenthesis matching the opening paren at [openIndex],
+ * tracking nesting depth so inner parens are skipped.
+ *
+ * @return The index of the matching `)`, or `-1` if unbalanced.
+ */
+private fun findMatchingCloseParen(text: String, openIndex: Int): Int {
+    var depth = 1
+    for (i in openIndex + 1 until text.length) {
+        when (text[i]) {
+            '(' -> depth++
+
+            ')' -> {
+                depth--
+                if (depth == 0) return i
+            }
+        }
+    }
+    return -1
 }
 
 /**

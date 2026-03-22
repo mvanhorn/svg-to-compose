@@ -54,7 +54,12 @@ private fun splitIntoLines(tokens: List<ResolvedToken>): List<List<ResolvedToken
 private fun trimLine(lineTokens: List<ResolvedToken>): String? {
     val hasNull = lineTokens.any { it is ResolvedToken.Null }
     if (!hasNull) {
-        return lineTokens.joinToString("") { (it as ResolvedToken.Text).value }
+        return lineTokens.joinToString("") { token ->
+            when (token) {
+                is ResolvedToken.Text -> token.value
+                is ResolvedToken.Null -> ""
+            }
+        }
     }
 
     val assembled = trimNullParams(lineTokens)
@@ -153,17 +158,22 @@ private fun skipTrailingComma(segments: MutableList<Segment>, nextIndex: Int): I
     return nextIndex
 }
 
+// Pre-compiled patterns for comma artifact cleanup.
+private val LEADING_COMMA = Regex("""\(\s*,\s*""")
+private val TRAILING_COMMA = Regex(""",\s*\)""")
+private val DOUBLE_COMMA = Regex(""",\s*,""")
+
 /**
  * Cleans up comma artifacts after null parameter stripping.
  */
 private fun cleanupCommaArtifacts(text: String): String {
     var result = text
     // "(," → "("
-    result = result.replace(Regex("""\(\s*,\s*"""), "(")
+    result = result.replace(LEADING_COMMA, "(")
     // ",)" → ")"
-    result = result.replace(Regex(""",\s*\)"""), ")")
+    result = result.replace(TRAILING_COMMA, ")")
     // ",," → ","
-    result = result.replace(Regex(""",\s*,"""), ",")
+    result = result.replace(DOUBLE_COMMA, ",")
     return result
 }
 
