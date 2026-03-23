@@ -31,7 +31,10 @@ internal object TemplateConfigParser {
 
     private fun validate(config: TemplateEmitterConfig) {
         val definedImportKeys = config.definitions.imports.keys
-        val defPattern = Regex("""\$\{${Namespace.DEFINITIONS}:([a-z][a-z0-9_.]*)}""")
+
+        // The escape on `}` is required for JS platform.
+        @Suppress("RegExpRedundantEscape")
+        val defPattern = Regex("""\$\{${Namespace.DEFINITIONS}:([a-z][a-z0-9_.]*)\}""")
 
         val allTemplateTexts = buildList {
             config.templates.iconTemplate?.let(::add)
