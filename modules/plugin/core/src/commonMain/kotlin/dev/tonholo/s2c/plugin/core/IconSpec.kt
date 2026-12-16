@@ -44,7 +44,7 @@ data class IconSpec(
             ?: AppDefaults.ADD_TO_MATERIAL_ICONS,
         minified = minified ?: common?.minified ?: AppDefaults.MINIFIED,
         noPreview = noPreview ?: common?.noPreview ?: AppDefaults.NO_PREVIEW,
-        theme = theme ?: common?.theme ?: "",
+        theme = (theme ?: common?.theme).orEmpty(),
         exclude = exclude ?: common?.exclude,
         excludeDir = excludeDir ?: common?.excludeDir,
         templateFile = templateFile ?: common?.templateFile,

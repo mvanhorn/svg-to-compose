@@ -55,6 +55,10 @@ class ParserConfigMapperTest {
         assertEquals(true, config.minified)
         assertEquals(".*_draft", config.exclude?.pattern)
         assertEquals("legacy", config.excludeDir?.pattern)
+        assertEquals(listOf(".*_draft"), config.excludePatterns.map { it.pattern })
+        assertEquals(listOf("legacy"), config.excludeDirPatterns.map { it.pattern })
+        assertEquals(1, config.effectiveExcludePatterns.size)
+        assertEquals(1, config.effectiveExcludeDirPatterns.size)
         assertTrue(config.keepTempFolder)
         assertNull(config.formatConfig)
         assertNull(config.formatOverrides)
@@ -90,6 +94,8 @@ class ParserConfigMapperTest {
         assertEquals(AppDefaults.MINIFIED, config.minified)
         assertNull(config.exclude)
         assertNull(config.excludeDir)
+        assertTrue(config.excludePatterns.isEmpty())
+        assertTrue(config.excludeDirPatterns.isEmpty())
         assertTrue(config.keepTempFolder)
         assertEquals(
             TemplateConfig(configPath = null, noDiscovery = true),
@@ -148,6 +154,9 @@ class ParserConfigMapperTest {
         // Assert
         assertNull(config.exclude)
         assertNull(config.excludeDir)
+        assertTrue(config.excludePatterns.isEmpty())
+        assertTrue(config.excludeDirPatterns.isEmpty())
+        assertFalse(config.isFileExcluded("ic_home_filled"))
     }
 
     @Test
@@ -165,13 +174,18 @@ class ParserConfigMapperTest {
         // Assert
         val exclude = assertNotNull(config.exclude)
         assertEquals(".*_filled", exclude.pattern)
+        assertEquals(listOf(".*_filled"), config.excludePatterns.map { it.pattern })
+        assertEquals(1, config.effectiveExcludePatterns.size)
         assertTrue(exclude.matches("ic_home_filled"))
         assertFalse(exclude.matches("ic_home_outlined"))
+        assertTrue(config.isFileExcluded("ic_home_filled"))
+        assertFalse(config.isFileExcluded("ic_home_outlined"))
         assertNull(config.excludeDir)
+        assertTrue(config.excludeDirPatterns.isEmpty())
     }
 
     @Test
-    fun `given multiple exclude patterns - when mapped to ParserConfig - then joins with atomic group alternation and matches both`() {
+    fun `given multiple exclude patterns - when mapped to ParserConfig - then keeps patterns independent and matches both`() {
         // Arrange
         val spec = ProcessorSpec(
             origin = "/assets/icons".toPath(),
@@ -186,12 +200,61 @@ class ParserConfigMapperTest {
         val config = spec.toParserConfig(kmpPreview = false)
 
         // Assert
-        val exclude = assertNotNull(config.exclude)
-        assertEquals("(?>.*_filled)|(?>.*_sharp)", exclude.pattern)
-        assertTrue(exclude.matches("ic_home_filled"))
-        assertTrue(exclude.matches("ic_home_sharp"))
-        assertFalse(exclude.matches("ic_home_outlined"))
+        assertNull(config.exclude)
+        assertEquals(listOf(".*_filled", ".*_sharp"), config.excludePatterns.map { it.pattern })
+        assertEquals(listOf(".*_filled", ".*_sharp"), config.effectiveExcludePatterns.map { it.pattern })
+        assertTrue(config.isFileExcluded("ic_home_filled"))
+        assertTrue(config.isFileExcluded("ic_home_sharp"))
+        assertFalse(config.isFileExcluded("ic_home_outlined"))
         assertNull(config.excludeDir)
+        assertTrue(config.excludeDirPatterns.isEmpty())
+    }
+
+    @Test
+    fun `given multiple exclude patterns needing full-match backtracking - when mapped to ParserConfig - then preserves backtracking`() {
+        // Arrange
+        val spec = ProcessorSpec(
+            origin = "/assets/icons".toPath(),
+            destinationPackage = "com.example.icons",
+            icons = IconSpec(
+                theme = "com.example.Theme",
+                exclude = listOf("a|ab", ".*?_draft.*?"),
+            ),
+        ).merge(common = null)
+
+        // Act
+        val config = spec.toParserConfig(kmpPreview = false)
+
+        // Assert
+        assertNull(config.exclude)
+        assertTrue(config.isFileExcluded("a"))
+        assertTrue(config.isFileExcluded("ab"))
+        assertTrue(config.isFileExcluded("ic_draft_v2.svg"))
+        assertFalse(config.isFileExcluded("abc"))
+        assertFalse(config.isFileExcluded("ic_home.svg"))
+    }
+
+    @Test
+    fun `given multiple exclude patterns with capture backreferences - when mapped to ParserConfig - then isolates group numbering per pattern`() {
+        // Arrange
+        val spec = ProcessorSpec(
+            origin = "/assets/icons".toPath(),
+            destinationPackage = "com.example.icons",
+            icons = IconSpec(
+                theme = "com.example.Theme",
+                exclude = listOf("(a)\\1", "(b)\\1"),
+            ),
+        ).merge(common = null)
+
+        // Act
+        val config = spec.toParserConfig(kmpPreview = false)
+
+        // Assert
+        assertNull(config.exclude)
+        assertTrue(config.isFileExcluded("aa"))
+        assertTrue(config.isFileExcluded("bb"))
+        assertFalse(config.isFileExcluded("ab"))
+        assertFalse(config.isFileExcluded("ba"))
     }
 
     @Test
@@ -212,6 +275,9 @@ class ParserConfigMapperTest {
         // Assert
         assertNull(config.excludeDir)
         assertNull(config.exclude)
+        assertTrue(config.excludeDirPatterns.isEmpty())
+        assertTrue(config.excludePatterns.isEmpty())
+        assertFalse(config.isDirectoryExcluded("drafts"))
     }
 
     @Test
@@ -229,13 +295,18 @@ class ParserConfigMapperTest {
         // Assert
         val excludeDir = assertNotNull(config.excludeDir)
         assertEquals("drafts", excludeDir.pattern)
+        assertEquals(listOf("drafts"), config.excludeDirPatterns.map { it.pattern })
+        assertEquals(1, config.effectiveExcludeDirPatterns.size)
         assertTrue(excludeDir.matches("drafts"))
         assertFalse(excludeDir.matches("icons"))
+        assertTrue(config.isDirectoryExcluded("drafts"))
+        assertFalse(config.isDirectoryExcluded("icons"))
         assertNull(config.exclude)
+        assertTrue(config.excludePatterns.isEmpty())
     }
 
     @Test
-    fun `given multiple excludeDir patterns - when mapped to ParserConfig - then joins with atomic group alternation and matches both`() {
+    fun `given multiple excludeDir patterns - when mapped to ParserConfig - then keeps patterns independent and matches both`() {
         // Arrange
         val spec = ProcessorSpec(
             origin = "/assets/icons".toPath(),
@@ -250,12 +321,62 @@ class ParserConfigMapperTest {
         val config = spec.toParserConfig(kmpPreview = false)
 
         // Assert
-        val excludeDir = assertNotNull(config.excludeDir)
-        assertEquals("(?>outline)|(?>rounded)", excludeDir.pattern)
-        assertTrue(excludeDir.matches("outline"))
-        assertTrue(excludeDir.matches("rounded"))
-        assertFalse(excludeDir.matches("filled"))
+        assertNull(config.excludeDir)
+        assertEquals(listOf("outline", "rounded"), config.excludeDirPatterns.map { it.pattern })
+        assertEquals(listOf("outline", "rounded"), config.effectiveExcludeDirPatterns.map { it.pattern })
+        assertTrue(config.isDirectoryExcluded("outline"))
+        assertTrue(config.isDirectoryExcluded("rounded"))
+        assertFalse(config.isDirectoryExcluded("filled"))
         assertNull(config.exclude)
+        assertTrue(config.excludePatterns.isEmpty())
+    }
+
+    @Test
+    fun `given multiple excludeDir patterns needing full-match backtracking - when mapped to ParserConfig - then preserves backtracking`() {
+        // Arrange
+        val spec = ProcessorSpec(
+            origin = "/assets/icons".toPath(),
+            destinationPackage = "com.example.icons",
+            icons = IconSpec(
+                theme = "com.example.Theme",
+                excludeDir = listOf("a|ab", "v1|v10"),
+            ),
+        ).merge(common = null)
+
+        // Act
+        val config = spec.toParserConfig(kmpPreview = false)
+
+        // Assert
+        assertNull(config.excludeDir)
+        assertTrue(config.isDirectoryExcluded("a"))
+        assertTrue(config.isDirectoryExcluded("ab"))
+        assertTrue(config.isDirectoryExcluded("v1"))
+        assertTrue(config.isDirectoryExcluded("v10"))
+        assertFalse(config.isDirectoryExcluded("abc"))
+        assertFalse(config.isDirectoryExcluded("v2"))
+    }
+
+    @Test
+    fun `given multiple excludeDir patterns with capture backreferences - when mapped to ParserConfig - then isolates group numbering per pattern`() {
+        // Arrange
+        val spec = ProcessorSpec(
+            origin = "/assets/icons".toPath(),
+            destinationPackage = "com.example.icons",
+            icons = IconSpec(
+                theme = "com.example.Theme",
+                excludeDir = listOf("(a)\\1", "(b)\\1"),
+            ),
+        ).merge(common = null)
+
+        // Act
+        val config = spec.toParserConfig(kmpPreview = false)
+
+        // Assert
+        assertNull(config.excludeDir)
+        assertTrue(config.isDirectoryExcluded("aa"))
+        assertTrue(config.isDirectoryExcluded("bb"))
+        assertFalse(config.isDirectoryExcluded("ab"))
+        assertFalse(config.isDirectoryExcluded("ba"))
     }
 
     @Test
@@ -278,14 +399,15 @@ class ParserConfigMapperTest {
         val config = spec.merge(common).toParserConfig(kmpPreview = false)
 
         // Assert
-        val exclude = assertNotNull(config.exclude)
-        assertEquals("(?>.*_draft)|(?>.*_wip)", exclude.pattern)
-        assertTrue(exclude.matches("icon_draft"))
-        assertTrue(exclude.matches("icon_wip"))
-        assertFalse(exclude.matches("icon_legacy"))
+        assertNull(config.exclude)
+        assertEquals(listOf(".*_draft", ".*_wip"), config.excludePatterns.map { it.pattern })
+        assertTrue(config.isFileExcluded("icon_draft"))
+        assertTrue(config.isFileExcluded("icon_wip"))
+        assertFalse(config.isFileExcluded("icon_legacy"))
 
         val excludeDir = assertNotNull(config.excludeDir)
         assertEquals("archive", excludeDir.pattern)
+        assertEquals(listOf("archive"), config.excludeDirPatterns.map { it.pattern })
         assertTrue(excludeDir.matches("archive"))
     }
 
@@ -311,13 +433,14 @@ class ParserConfigMapperTest {
         // Assert
         val exclude = assertNotNull(config.exclude)
         assertEquals(".*_legacy", exclude.pattern)
+        assertEquals(listOf(".*_legacy"), config.excludePatterns.map { it.pattern })
         assertTrue(exclude.matches("icon_legacy"))
 
-        val excludeDir = assertNotNull(config.excludeDir)
-        assertEquals("(?>temp)|(?>cache)", excludeDir.pattern)
-        assertTrue(excludeDir.matches("temp"))
-        assertTrue(excludeDir.matches("cache"))
-        assertFalse(excludeDir.matches("archive"))
+        assertNull(config.excludeDir)
+        assertEquals(listOf("temp", "cache"), config.excludeDirPatterns.map { it.pattern })
+        assertTrue(config.isDirectoryExcluded("temp"))
+        assertTrue(config.isDirectoryExcluded("cache"))
+        assertFalse(config.isDirectoryExcluded("archive"))
     }
 
     @Test
@@ -342,6 +465,8 @@ class ParserConfigMapperTest {
         // Assert
         assertNull(config.exclude)
         assertNull(config.excludeDir)
+        assertTrue(config.excludePatterns.isEmpty())
+        assertTrue(config.excludeDirPatterns.isEmpty())
     }
 
     @Test
@@ -360,6 +485,18 @@ class ParserConfigMapperTest {
         assertFailsWith<IllegalArgumentException> {
             spec.toParserConfig(kmpPreview = false)
         }
+    }
+
+    @Test
+    fun `given null, empty, single, and multiple patterns - when compilePatterns - then returns independent regex list`() {
+        // Act & Assert
+        assertTrue(compilePatterns(null).isEmpty())
+        assertTrue(compilePatterns(emptyList()).isEmpty())
+        assertEquals(listOf(".*_filled"), compilePatterns(listOf(".*_filled")).map { it.pattern })
+        assertEquals(
+            listOf("(a)\\1", "(b)\\1"),
+            compilePatterns(listOf("(a)\\1", "(b)\\1")).map { it.pattern },
+        )
     }
 
     enum class AbsentPatternCase(val patterns: List<String>?) {

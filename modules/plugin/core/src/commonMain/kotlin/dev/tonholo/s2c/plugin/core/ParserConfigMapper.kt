@@ -18,34 +18,36 @@ fun ProcessorSpec.toParserConfig(kmpPreview: Boolean): ParserConfig {
     }
 
     val visibility = icons.visibility ?: IconVisibility.fromMakeInternal(AppDefaults.MAKE_INTERNAL)
+    val excludePatterns = compilePatterns(icons.exclude)
+    val excludeDirPatterns = compilePatterns(icons.excludeDir)
 
     return ParserConfig(
         pkg = pkg,
         optimize = optimize ?: AppDefaults.OPTIMIZE,
         minified = icons.minified ?: AppDefaults.MINIFIED,
-        theme = icons.theme ?: "",
+        theme = icons.theme.orEmpty(),
         receiverType = icons.receiverType,
         addToMaterial = icons.addToMaterialIcons ?: AppDefaults.ADD_TO_MATERIAL_ICONS,
         noPreview = icons.noPreview ?: AppDefaults.NO_PREVIEW,
         makeInternal = visibility == IconVisibility.Internal,
-        exclude = combinePatterns(icons.exclude),
-        excludeDir = combinePatterns(icons.excludeDir),
+        exclude = excludePatterns.singleOrNull(),
+        excludeDir = excludeDirPatterns.singleOrNull(),
         kmpPreview = kmpPreview,
         keepTempFolder = true,
         template = TemplateConfig(
             configPath = icons.templateFile,
             noDiscovery = icons.templateFile == null,
         ),
+        excludePatterns = excludePatterns,
+        excludeDirPatterns = excludeDirPatterns,
     )
 }
 
 /**
- * Combines regex [patterns] into a single [Regex], or returns `null` when absent or empty.
+ * Compiles each regex in [patterns] into an independent [Regex], or returns an empty list
+ * when absent or empty.
  *
- * A single pattern is preserved verbatim; multiple patterns are joined as `(?>a)|(?>b)`.
+ * Keeping patterns independent preserves full-match backtracking and per-pattern capture
+ * group numbering across all configured patterns.
  */
-fun combinePatterns(patterns: List<String>?): Regex? = when {
-    patterns.isNullOrEmpty() -> null
-    patterns.size == 1 -> Regex(patterns.single())
-    else -> Regex(patterns.joinToString(separator = "|") { "(?>$it)" })
-}
+fun compilePatterns(patterns: List<String>?): List<Regex> = patterns.orEmpty().map(::Regex)

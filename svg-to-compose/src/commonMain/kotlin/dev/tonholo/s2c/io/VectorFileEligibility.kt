@@ -33,10 +33,39 @@ fun Path.isEligibleForProcessing(
     maxDepth: Int?,
     exclude: Regex?,
     excludeDir: Regex?,
+): Boolean = isEligibleForProcessing(
+    root = root,
+    recursive = recursive,
+    maxDepth = maxDepth,
+    exclude = listOfNotNull(exclude),
+    excludeDir = listOfNotNull(excludeDir),
+)
+
+/**
+ * Decides whether a vector file is eligible for conversion using independent
+ * exclusion pattern lists. Each pattern is evaluated individually via full-string
+ * matching, preserving per-pattern backtracking and capture group references.
+ *
+ * @param root The scan root. Depth and [excludeDir] are evaluated against the
+ * file's path relative to [root]; [root] itself is never matched.
+ * @param recursive Whether nested directories are scanned. When false, only
+ * files directly inside [root] are eligible.
+ * @param maxDepth The maximum nesting depth when [recursive] is true. Files
+ * directly inside [root] are at depth 0. Null means unlimited.
+ * @param exclude Regex patterns excluding files by name. Empty excludes nothing.
+ * @param excludeDir Regex patterns matched against each directory segment of the
+ * file's path relative to [root]. Empty excludes nothing.
+ */
+fun Path.isEligibleForProcessing(
+    root: Path,
+    recursive: Boolean,
+    maxDepth: Int?,
+    exclude: List<Regex> = emptyList(),
+    excludeDir: List<Regex> = emptyList(),
 ): Boolean {
     val isWithinDepthLimit = isWithinDepthLimit(root = root, recursive = recursive, maxDepth = maxDepth)
-    val isNotExcluded = exclude == null || !name.matches(exclude)
-    val isNotInExcludedDir = excludeDir == null || !isInExcludedDir(root = root, excludeDir = excludeDir)
+    val isNotExcluded = exclude.none { name.matches(it) }
+    val isNotInExcludedDir = excludeDir.isEmpty() || !isInExcludedDir(root = root, excludeDir = excludeDir)
     return hasVectorFileExtension() && isWithinDepthLimit && isNotExcluded && isNotInExcludedDir
 }
 
@@ -51,10 +80,10 @@ private fun Path.isWithinDepthLimit(
 
 private fun Path.depthRelativeTo(root: Path): Int = segments.size - root.segments.size - 1
 
-private fun Path.isInExcludedDir(root: Path, excludeDir: Regex): Boolean {
+private fun Path.isInExcludedDir(root: Path, excludeDir: List<Regex>): Boolean {
     var current = parent
     while (current != null && current != root) {
-        if (current.name.matches(excludeDir)) return true
+        if (excludeDir.any { current.name.matches(it) }) return true
         current = current.parent
     }
     return false
